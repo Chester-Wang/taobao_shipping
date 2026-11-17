@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>集運運費分攤計算</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#e3e2dc;--ac:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#eeeee9;--mut:#9a9a94;--card:#222220;--bd:#383835;--ac:#fb923c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#eeeee9;--mut:#9a9a94;--card:#222220;--bd:#383835;--ac:#fb923c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 16px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+label{display:block;font-size:13px;color:var(--mut)}
+input,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);margin-top:3px}
+textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.tot{font-size:15px}.tot b{color:var(--ac);font-size:20px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.p{color:var(--ac);font-weight:600}
+button{font:inherit;padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;margin-top:10px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+</style></head><body><main>
+<h1>集運運費分攤計算</h1>
+<p class="s">貼上「姓名 品項 重量」，同一人的多個品項會自動加總。</p>
+
+<div class="card"><div class="note" style="margin:0">固定規則：每公斤 51 元，計費重由實重自動進位；未滿 10 kg 加收 90 元配送費，達 10 kg 免收；費用依重量比例分攤，重量單位為公斤。</div></div>
+<div hidden>
+<div class="g">
+<label>每公斤運費（元）<input id="rate" type="number" value="51" step="any"></label>
+<label>額外配送費（元）<input id="fee" type="number" value="90" step="any"></label>
+<label>免配送費門檻（計費重 ≥ 幾 kg）<input id="thr" type="number" value="10" step="any"></label>
+<label>計費重（kg，留空＝自動由實重進位）<input id="billed" type="number" placeholder="自動" step="any"></label>
+<label>輸入重量單位<select id="unit"><option value="kg">公斤 kg</option><option value="g">公克 g</option></select></label>
+<label>分攤方式<select id="mode"><option value="all">全部依重量比例（最簡單）</option><option value="split">運費依重量、配送費平均分</option></select></label>
+<label>湊整方式<select id="round"><option value="lr">四捨五入且總額剛好</option><option value="up">每人無條件進位</option></select></label>
+</div></div>
+
+<div class="card">
+<label>資料（每行：姓名 品項 重量，用空格、Tab 或逗號分隔）
+<textarea id="data" spellcheck="false">小王 外套 1.2
+小李 零食 0.35
+小李 化妝品 0.5
+小陳 鞋子 1.5
+小張 玩具 0.5</textarea></label>
+</div>
+
+<div class="card">
+<label>額外費用（選填，每行：姓名 金額；同一人多筆會加總，不參與運費分攤）
+<textarea id="extra" spellcheck="false" style="min-height:80px">小王 350
+小陳 1200</textarea></label>
+</div>
+
+<div class="card">
+<div class="tot" id="sum"></div>
+<div class="scroll"><table><thead><tr><th>姓名</th><th>重量 kg</th><th>運費</th><th>額外費用</th><th>應付（元）</th></tr></thead><tbody id="out"></tbody></table></div>
+<button id="copy" type="button">複製結果</button>
+<button id="xl" type="button" style="margin-left:8px" hidden>匯出 Excel</button>
+<button id="clr" type="button" style="margin-left:8px;background:var(--mut)">清空資料</button>
+<div class="note" id="msg"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let lastText='',last=null;
+function parse(){
+  const m={},unit=$('unit').value;
+  for(const l of $('data').value.split('\n')){
+    const t=l.trim().split(/[\t,，\s]+/).filter(Boolean);
+    if(t.length<2)continue;
+    let w=parseFloat(t[t.length-1].replace(/kg|g/ig,''));
+    if(!isFinite(w))continue;
+    if(unit==='g')w/=1000;
+    m[t[0]]=(m[t[0]]||0)+w;
+  }
+  return m;
+}
+function parseExtra(){
+  const m={};
+  for(const l of $('extra').value.split('\n')){
+    const t=l.trim().split(/[\t,，\s]+/).filter(Boolean);
+    if(t.length<2)continue;
+    const a=parseFloat(t[t.length-1].replace(/[元$]|NT/ig,''));
+    if(!isFinite(a))continue;
+    m[t[0]]=(m[t[0]]||0)+a;
+  }
+  return m;
+}
+function calc(){
+  const m=parse(),ex=parseExtra();
+  for(const k in ex)if(!(k in m))m[k]=0;
+  const names=Object.keys(m),n=names.length;
+  const extraTotal=Object.values(ex).reduce((a,b)=>a+b,0);
+  const W=names.reduce((a,k)=>a+m[k],0);
+  const rate=+$('rate').value||0,feeIn=+$('fee').value||0,thr=+$('thr').value||10;
+  const billed=+$('billed').value||Math.ceil(W-1e-9);
+  const fee=billed>=thr?0:feeIn;
+  const total=Math.round(billed*rate+fee);
+  if(!n||W<=0){$('sum').textContent='請輸入資料';$('out').innerHTML='';lastText='';last=null;return}
+  const ship=billed*rate;
+  const ns=names.filter(k=>m[k]>0).length;
+  const raw=names.map(k=>m[k]<=0?0:$('mode').value==='all'?m[k]/W*total:m[k]/W*ship+fee/ns);
+  let pay;
+  if($('round').value==='up'){pay=raw.map(Math.ceil)}
+  else{
+    pay=raw.map(Math.floor);
+    let left=total-pay.reduce((a,b)=>a+b,0);
+    raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){pay[i]++;left--}});
+  }
+  const paid=pay.reduce((a,b)=>a+b,0);
+  $('sum').innerHTML='實重 <b>'+W.toFixed(2)+'</b> kg → 計費重 <b>'+billed+'</b> kg，總運費 <b>'+total+'</b> 元（平均 '+(total/W).toFixed(2)+' 元/kg）<br><span class="note">'+(billed>=thr?'計費重已達 '+thr+' kg，免配送費':'計費重未滿 '+thr+' kg，加收配送費 '+fee+' 元')+'</span>';
+  const e=k=>ex[k]||0;last={names,m,pay,ex,W,paid,extraTotal,billed,total,rate,fee};
+  $('out').innerHTML=names.map((k,i)=>'<tr><td>'+esc(k)+'</td><td>'+m[k].toFixed(2)+'</td><td>'+pay[i]+'</td><td>'+(e(k)?e(k):'–')+'</td><td class="p">'+(pay[i]+e(k))+'</td></tr>').join('')+'<tr><td><b>合計</b></td><td>'+W.toFixed(2)+'</td><td>'+paid+'</td><td>'+extraTotal+'</td><td class="p">'+(paid+extraTotal)+'</td></tr>';
+  $('msg').textContent=paid===total?'':'無條件進位後多收 '+(paid-total)+' 元';
+  lastText=names.map((k,i)=>k+'：'+(m[k]>0?m[k].toFixed(2)+' kg，運費 '+pay[i]+' 元':'')+(e(k)?(m[k]>0?'，':'')+'額外費用 '+e(k)+' 元':'')+(m[k]>0&&e(k)?' → 共 '+(pay[i]+e(k))+' 元':'')).join('\n')+'\n運費合計 '+paid+' 元'+(extraTotal?'，總計 '+(paid+extraTotal)+' 元':'');
+}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+document.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('input',calc));
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(lastText);$('msg').textContent='已複製'}
+  catch(e){$('msg').textContent='無法自動複製，請手動選取表格內容'}
+};
+const KEY='shipSplitV1',IDS=['data','extra'];
+function save(){try{const o={};IDS.forEach(i=>o[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)IDS.forEach(i=>{if(i in o)$(i).value=o[i]})}catch(e){}
+IDS.forEach(i=>$(i).addEventListener('input',save));
+$('clr').onclick=()=>{$('data').value='';$('extra').value='';save();calc()};
+if(window.XLSX)$('xl').hidden=false;
+$('xl').onclick=async()=>{
+  const L=last;if(!L)return;
+  const ex=L.ex,kg=$('unit').value==='g'?1000:1;
+  const s1=XLSX.utils.aoa_to_sheet([['姓名','重量(kg)','運費','額外費用','應付合計']].concat(
+    L.names.map((k,i)=>[k,+L.m[k].toFixed(3),L.pay[i],ex[k]||0,L.pay[i]+(ex[k]||0)]),
+    [['合計',+L.W.toFixed(3),L.paid,L.extraTotal,L.paid+L.extraTotal]]));
+  s1['!cols']=[{wch:14},{wch:12},{wch:10},{wch:12},{wch:12}];
+  const raw=[['姓名','品項','重量(kg)']];
+  for(const l of $('data').value.split('\n')){
+    const t=l.trim().split(/[\t,，\s]+/).filter(Boolean);
+    const w=parseFloat((t[t.length-1]||'').replace(/kg|g/ig,''));
+    if(t.length<2||!isFinite(w))continue;
+    raw.push([t[0],t.slice(1,-1).join(' '),+(w/kg).toFixed(3)]);
+  }
+  const s2=XLSX.utils.aoa_to_sheet(raw);s2['!cols']=[{wch:14},{wch:20},{wch:12}];
+  const s3=XLSX.utils.aoa_to_sheet([['每公斤運費',L.rate],['額外配送費',L.fee],['實重(kg)',+L.W.toFixed(3)],['計費重(kg)',L.billed],['總運費',L.total],['分攤方式',$('mode').selectedOptions[0].text],['湊整方式',$('round').selectedOptions[0].text]]);
+  s3['!cols']=[{wch:14},{wch:30}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,s1,'分攤結果');
+  XLSX.utils.book_append_sheet(wb,s2,'原始資料');
+  XLSX.utils.book_append_sheet(wb,s3,'參數');
+  try{
+    const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='集運分攤_'+new Date().toLocaleDateString('sv')+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    $('msg').textContent='已匯出';
+  }catch(e){$('msg').textContent='匯出失敗，請再試一次'}
+};
+calc();
+</script></main></body></html>
