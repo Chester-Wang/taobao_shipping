@@ -1,165 +1,712 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>集運運費分攤計算</title>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>集運運費分攤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#e3e2dc;--ac:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#eeeee9;--mut:#9a9a94;--card:#222220;--bd:#383835;--ac:#fb923c;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#171716;--fg:#eeeee9;--mut:#9a9a94;--card:#222220;--bd:#383835;--ac:#fb923c;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
-main{max-width:680px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:20px;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 16px;font-size:14px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
-.g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-label{display:block;font-size:13px;color:var(--mut)}
-input,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);margin-top:3px}
-textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
-.tot{font-size:15px}.tot b{color:var(--ac);font-size:20px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:right}
-th:first-child,td:first-child{text-align:left}
-th{color:var(--mut);font-weight:500;font-size:13px}
-td.p{color:var(--ac);font-weight:600}
-button{font:inherit;padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;margin-top:10px}
-.note{font-size:13px;color:var(--mut);margin-top:8px}
-</style></head><body><main>
-<h1>集運運費分攤計算</h1>
-<p class="s">貼上「姓名 品項 重量」，同一人的多個品項會自動加總。</p>
+:root{
+--bg:#edf0f3; --surface:#ffffff; --surface2:#f6f8fa; --ink:#17202a; --muted:#5b6b7a;
+--line:#d8e0e8; --accent:#d9480f; --accent-ink:#ffffff; --teal:#0b7285; --teal-bg:#e3f4f7;
+--amber:#b45309; --amber-bg:#fdf0dd; --red:#c92a2a; --red-bg:#fdecec;
+--good:#1e7d46; --good-bg:#e5f4ea; --shadow:0 10px 30px rgba(23,32,42,.08);
+--radius:16px;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#11161d; --surface:#1a212c; --surface2:#212b38; --ink:#eef3f8; --muted:#9fb0c1;
+--line:#2e3a49; --accent:#f26d2d; --teal:#4cc3d9; --teal-bg:#14333d;
+--amber:#f5b15c; --amber-bg:#3a2a14; --red:#ff8a8a; --red-bg:#3d1d1d;
+--good:#6fd598; --good-bg:#173325; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+margin:0; background:var(--bg); color:var(--ink);
+font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+line-height:1.55;
+padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+}
+@media (min-width:860px){ body{padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 28px}
+@media (max-width:859px){ main{padding:16px 14px 28px}}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(24px,4.5vw,34px);font-weight:900;line-height:1.25;margin:6px 0 8px;letter-spacing:.01em}
+h1>.hl{color:var(--accent)}
+.rule-strip{
+display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;
+background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;font-size:14.5px;
+}
+@media (prefers-color-scheme: dark){.rule-strip{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}}
+.rule-strip b{color:#ffb38a}
+@media (prefers-color-scheme: dark){.rule-strip b{color:var(--accent)}}
+.rule-strip>.sep{opacity:.35}
+/* 左右兩欄：左輸入、右結果。標題與規則說明在 .layout 之外，橫跨兩欄上方。 */
+.layout{display:grid;gap:16px;margin-top:16px}
+@media (min-width:860px){
+.layout{grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);align-items:start}
+/* 右欄 sticky：左欄輸入再長，結果都留在畫面內即時更新；
+   右欄本身比視窗高時改為欄內捲動，複製／匯出按鈕不會被推出畫面。 */
+.side{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 6px 2px;scrollbar-gutter:stable}
+}
+.col{display:grid;gap:16px;align-content:start;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+.card h2{font-size:17px;font-weight:900;margin:0 0 4px}
+.hint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.hint code{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+textarea{
+width:100%;min-height:148px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;
+background:var(--surface2);color:var(--ink);padding:12px 14px;font-size:15.5px;line-height:1.7;
+font-family:"IBM Plex Mono","Noto Sans TC",monospace;
+}
+textarea.small{min-height:72px}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.row-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{
+min-height:44px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface);
+color:var(--ink);font:inherit;font-weight:700;font-size:14.5px;padding:9px 18px;cursor:pointer;
+}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.primary:hover{filter:brightness(1.06)}
+button.danger-ghost{color:var(--red)}
+.save-note{color:var(--muted);font-size:12.5px;margin:10px 0 0}
 
-<div class="card"><div class="note" style="margin:0">固定規則：每公斤 51 元，計費重由實重自動進位；未滿 10 kg 加收 90 元配送費，達 10 kg 免收；費用依重量比例分攤，重量單位為公斤。</div></div>
-<div hidden>
-<div class="g">
-<label>每公斤運費（元）<input id="rate" type="number" value="51" step="any"></label>
-<label>額外配送費（元）<input id="fee" type="number" value="90" step="any"></label>
-<label>免配送費門檻（計費重 ≥ 幾 kg）<input id="thr" type="number" value="10" step="any"></label>
-<label>計費重（kg，留空＝自動由實重進位）<input id="billed" type="number" placeholder="自動" step="any"></label>
-<label>輸入重量單位<select id="unit"><option value="kg">公斤 kg</option><option value="g">公克 g</option></select></label>
-<label>分攤方式<select id="mode"><option value="all">全部依重量比例（最簡單）</option><option value="split">運費依重量、配送費平均分</option></select></label>
-<label>湊整方式<select id="round"><option value="lr">四捨五入且總額剛好</option><option value="up">每人無條件進位</option></select></label>
-</div></div>
+/* parse preview */
+.preview{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.preview h3{font-size:13px;font-weight:900;color:var(--muted);margin:0 0 8px;letter-spacing:.06em}
+.pv-row{display:flex;gap:10px;align-items:baseline;padding:5px 10px;border-radius:9px;font-size:14px;flex-wrap:wrap}
+.pv-row>.it{overflow-wrap:anywhere}
+.pv-row:nth-child(even){background:var(--surface2)}
+.pv-row>.ln{color:var(--muted);font-size:12px;min-width:34px}
+.pv-row>.nm{font-weight:700}
+.pv-row>.it{color:var(--muted)}
+.pv-row>.wt{margin-left:auto;font-weight:600;white-space:nowrap}
+.pv-row.err{background:var(--red-bg)}
+.pv-row.warn{background:var(--amber-bg)}
+.pv-msg{flex-basis:100%;font-size:13px;padding-left:44px}
+.pv-row.err>.pv-msg{color:var(--red);font-weight:700}
+.pv-row.warn>.pv-msg{color:var(--amber)}
+.pv-empty{color:var(--muted);font-size:13.5px;margin:0}
+.error-banner{
+display:none;margin-top:12px;background:var(--red-bg);color:var(--red);font-weight:700;
+border-radius:11px;padding:11px 14px;font-size:14px;
+}
+.error-banner.show{display:block}
 
-<div class="card">
-<label>資料（每行：姓名 品項 重量，用空格、Tab 或逗號分隔）
-<textarea id="data" spellcheck="false">小王 外套 1.2
-小李 零食 0.35
-小李 化妝品 0.5
-小陳 鞋子 1.5
-小張 玩具 0.5</textarea></label>
+/* summary */
+.total-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.total-hero div>.lab{color:var(--muted);font-size:13px;font-weight:700}
+.total-hero div>.amt{font-size:clamp(34px,7vw,44px);font-weight:900;line-height:1.1}
+.total-hero .amt>small{font-size:16px;font-weight:700;color:var(--muted)}
+.free-badge{display:none;background:var(--good-bg);color:var(--good);font-weight:900;border-radius:999px;padding:6px 13px;font-size:13.5px}
+.free-badge.show{display:inline-block}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+@media (max-width:520px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.metric{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.metric>.k{color:var(--muted);font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.metric>.v{font-size:17px;font-weight:900;margin-top:1px;overflow-wrap:anywhere}
+.metric>.v small{font-size:12.5px;color:var(--muted);font-weight:700}
+.tips{margin-top:16px;display:grid;gap:9px}
+.tip{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:11px 13px;font-size:14px}
+.tip>.badge{flex:none;font-weight:900;font-size:12px;border-radius:999px;padding:3px 9px;margin-top:1px}
+.tip.good{background:var(--good-bg)}.tip.good>.badge{background:var(--good);color:#fff}
+.tip.info{background:var(--teal-bg)}.tip.info>.badge{background:var(--teal);color:#fff}
+.tip.warn{background:var(--amber-bg)}.tip.warn>.badge{background:var(--amber);color:#fff}
+@media (prefers-color-scheme: dark){.tip>.badge{color:#11161d}}
+.tip b{font-weight:900}
+.empty-state{color:var(--muted);font-size:14.5px;margin:6px 0 0}
+
+/* results */
+.person{padding:13px 2px;border-bottom:1px solid var(--line)}
+.person:last-of-type{border-bottom:none}
+.person-top{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.person-top>.name{font-weight:900;font-size:16.5px;overflow-wrap:anywhere}
+.person-top>.weight{color:var(--muted);font-size:13px}
+.person-top>.pay{margin-left:auto;font-size:21px;font-weight:900;white-space:nowrap}
+.person-top>.pay>small{font-size:12.5px;color:var(--muted);font-weight:700}
+.breakdown{color:var(--muted);font-size:13.5px;margin-top:3px}
+.breakdown b{color:var(--ink);font-weight:700}
+.fair-warn{
+margin-top:8px;background:var(--amber-bg);color:var(--amber);border-radius:10px;
+padding:8px 11px;font-size:13.5px;font-weight:700;
+}
+.sum-row{display:flex;justify-content:space-between;align-items:baseline;padding-top:13px;font-weight:900;font-size:16px}
+.sum-row>.mono{font-size:19px}
+.check-note{color:var(--good);font-size:13px;font-weight:700;margin-top:4px;text-align:right}
+
+/* sticky mobile bar */
+.sticky-bar{
+position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);
+border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.10);
+padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+display:flex;align-items:center;gap:14px;
+}
+@media (min-width:860px){.sticky-bar{display:none}}
+.sticky-bar>.info{min-width:0}
+.sticky-bar .info>.lab{color:var(--muted);font-size:12px;font-weight:700}
+.sticky-bar .info>.amt{font-size:21px;font-weight:900;line-height:1.15;white-space:nowrap}
+.sticky-bar button{margin-left:auto;flex:none}
+
+.toast{
+position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+z-index:30;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 18px;
+display:none;align-items:center;gap:14px;font-size:14.5px;font-weight:700;box-shadow:var(--shadow);
+max-width:calc(100vw - 32px);width:max-content;white-space:nowrap;
+}
+@media (prefers-color-scheme: dark){.toast{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}}
+@media (min-width:860px){.toast{bottom:28px}}
+.toast.show{display:flex;transform:translate(-50%,0)}
+.toast button{white-space:nowrap;flex:none;min-height:38px;background:var(--accent);border-color:var(--accent);color:#fff;padding:6px 16px}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+footer{color:var(--muted);font-size:12.5px;margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>集運運費分攤</h1>
+<div class="rule-strip" id="ruleStrip" aria-live="polite"></div>
+
+<div class="layout">
+<div class="col">
+<section class="card" aria-labelledby="itemsTitle">
+<h2 id="itemsTitle">品項與重量</h2>
+<p class="hint">每行一筆：<code>姓名 品項 重量</code>，可用空格、Tab 或逗號分隔；同一人的多個品項自動加總。重量可寫 <code>1.2kg</code>、<code>500g</code>、<code>500克</code>，沒寫單位以公斤計。姓名含空格時請用逗號或 Tab 分隔，例如 <code>王 小明, 鞋子, 1.2kg</code>。</p>
+<label for="itemsInput" class="hint" style="display:block;margin-bottom:6px;font-weight:700">資料（每行：姓名 品項 重量）</label>
+<textarea id="itemsInput" spellcheck="false" placeholder="小明 運動鞋 1.2kg&#10;小華 外套 800g&#10;小明 後背包 500g&#10;阿哲 鍵盤 0.95kg"></textarea>
+<div class="row-actions">
+<button type="button" id="loadExampleBtn">載入範例</button>
+</div>
+<p class="save-note">輸入會自動保存在此裝置的瀏覽器，下次打開接著用。</p>
+<div class="error-banner" id="itemsErrorBanner" role="alert"></div>
+<div class="preview" id="itemsPreviewWrap">
+<h3>解析預覽</h3>
+<div id="itemsPreview"></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="extraTitle">
+<h2 id="extraTitle">額外費用（選填）</h2>
+<p class="hint">每行一筆：<code>姓名 金額</code>，同一人多筆自動加總，不參與運費分攤；折扣寫負數，例如 <code>小明 -20</code>。</p>
+<label for="extraInput" class="hint" style="display:block;margin-bottom:6px;font-weight:700">額外費用（每行：姓名 金額）</label>
+<textarea id="extraInput" class="small" spellcheck="false" placeholder="小華 30"></textarea>
+<div class="error-banner" id="extraErrorBanner" role="alert"></div>
+<div class="preview" id="extraPreviewWrap">
+<h3>解析預覽</h3>
+<div id="extraPreview"></div>
+</div>
+</section>
+
 </div>
 
-<div class="card">
-<label>額外費用（選填，每行：姓名 金額；同一人多筆會加總，不參與運費分攤）
-<textarea id="extra" spellcheck="false" style="min-height:80px">小王 350
-小陳 1200</textarea></label>
+<div class="col side">
+<section class="card" aria-labelledby="summaryTitle">
+<h2 id="summaryTitle">總運費</h2>
+<div id="summaryBody" aria-live="polite"></div>
+</section>
+
+<section class="card" aria-labelledby="resultTitle">
+<h2 id="resultTitle">每人應付</h2>
+<div id="resultBody" aria-live="polite"></div>
+<div class="row-actions">
+<button type="button" id="copyBtn" class="primary" disabled>複製結果（貼到 LINE）</button>
+<button type="button" id="exportBtn" disabled>匯出 CSV</button>
+<button type="button" id="clearBtn" class="danger-ghost">清空資料</button>
+</div>
+<p class="save-note" id="actionNote"></p>
+</section>
+</div>
 </div>
 
-<div class="card">
-<div class="tot" id="sum"></div>
-<div class="scroll"><table><thead><tr><th>姓名</th><th>重量 kg</th><th>運費</th><th>額外費用</th><th>應付（元）</th></tr></thead><tbody id="out"></tbody></table></div>
-<button id="copy" type="button">複製結果</button>
-<button id="xl" type="button" style="margin-left:8px" hidden>匯出 Excel</button>
-<button id="clr" type="button" style="margin-left:8px;background:var(--mut)">清空資料</button>
-<div class="note" id="msg"></div>
+<footer>金額以整數元分攤，各人應付加總精確等於總額。</footer>
+</main>
+
+<div class="sticky-bar" id="stickyBar">
+<div class="info">
+<div class="lab" id="stickyLab">總運費</div>
+<div class="amt mono" id="stickyAmt">NT$0</div>
+</div>
+<button type="button" id="stickyCopyBtn" class="primary" disabled>複製結果</button>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<div class="toast" id="toast" role="status">
+<span id="toastText"></span>
+<button type="button" id="undoBtn">復原</button>
+</div>
+
 <script>
-const $=id=>document.getElementById(id);
-let lastText='',last=null;
-function parse(){
-  const m={},unit=$('unit').value;
-  for(const l of $('data').value.split('\n')){
-    const t=l.trim().split(/[\t,，\s]+/).filter(Boolean);
-    if(t.length<2)continue;
-    let w=parseFloat(t[t.length-1].replace(/kg|g/ig,''));
-    if(!isFinite(w))continue;
-    if(unit==='g')w/=1000;
-    m[t[0]]=(m[t[0]]||0)+w;
-  }
-  return m;
-}
-function parseExtra(){
-  const m={};
-  for(const l of $('extra').value.split('\n')){
-    const t=l.trim().split(/[\t,，\s]+/).filter(Boolean);
-    if(t.length<2)continue;
-    const a=parseFloat(t[t.length-1].replace(/[元$]|NT/ig,''));
-    if(!isFinite(a))continue;
-    m[t[0]]=(m[t[0]]||0)+a;
-  }
-  return m;
-}
-function calc(){
-  const m=parse(),ex=parseExtra();
-  for(const k in ex)if(!(k in m))m[k]=0;
-  const names=Object.keys(m),n=names.length;
-  const extraTotal=Object.values(ex).reduce((a,b)=>a+b,0);
-  const W=names.reduce((a,k)=>a+m[k],0);
-  const rate=+$('rate').value||0,feeIn=+$('fee').value||0,thr=+$('thr').value||10;
-  const billed=+$('billed').value||Math.ceil(W-1e-9);
-  const fee=billed>=thr?0:feeIn;
-  const total=Math.round(billed*rate+fee);
-  if(!n||W<=0){$('sum').textContent='請輸入資料';$('out').innerHTML='';lastText='';last=null;return}
-  const ship=billed*rate;
-  const ns=names.filter(k=>m[k]>0).length;
-  const raw=names.map(k=>m[k]<=0?0:$('mode').value==='all'?m[k]/W*total:m[k]/W*ship+fee/ns);
-  let pay;
-  if($('round').value==='up'){pay=raw.map(Math.ceil)}
-  else{
-    pay=raw.map(Math.floor);
-    let left=total-pay.reduce((a,b)=>a+b,0);
-    raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){pay[i]++;left--}});
-  }
-  const paid=pay.reduce((a,b)=>a+b,0);
-  $('sum').innerHTML='實重 <b>'+W.toFixed(2)+'</b> kg → 計費重 <b>'+billed+'</b> kg，總運費 <b>'+total+'</b> 元（平均 '+(total/W).toFixed(2)+' 元/kg）<br><span class="note">'+(billed>=thr?'計費重已達 '+thr+' kg，免配送費':'計費重未滿 '+thr+' kg，加收配送費 '+fee+' 元')+'</span>';
-  const e=k=>ex[k]||0;last={names,m,pay,ex,W,paid,extraTotal,billed,total,rate,fee};
-  $('out').innerHTML=names.map((k,i)=>'<tr><td>'+esc(k)+'</td><td>'+m[k].toFixed(2)+'</td><td>'+pay[i]+'</td><td>'+(e(k)?e(k):'–')+'</td><td class="p">'+(pay[i]+e(k))+'</td></tr>').join('')+'<tr><td><b>合計</b></td><td>'+W.toFixed(2)+'</td><td>'+paid+'</td><td>'+extraTotal+'</td><td class="p">'+(paid+extraTotal)+'</td></tr>';
-  $('msg').textContent=paid===total?'':'無條件進位後多收 '+(paid-total)+' 元';
-  lastText=names.map((k,i)=>k+'：'+(m[k]>0?m[k].toFixed(2)+' kg，運費 '+pay[i]+' 元':'')+(e(k)?(m[k]>0?'，':'')+'額外費用 '+e(k)+' 元':'')+(m[k]>0&&e(k)?' → 共 '+(pay[i]+e(k))+' 元':'')).join('\n')+'\n運費合計 '+paid+' 元'+(extraTotal?'，總計 '+(paid+extraTotal)+' 元':'');
-}
-function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-document.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('input',calc));
-$('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(lastText);$('msg').textContent='已複製'}
-  catch(e){$('msg').textContent='無法自動複製，請手動選取表格內容'}
+(function(){
+"use strict";
+var STORAGE_KEY = "taobao-shipping-split-v2";
+var els = {
+ruleStrip: document.getElementById("ruleStrip"),
+items: document.getElementById("itemsInput"),
+extra: document.getElementById("extraInput"),
+itemsPreview: document.getElementById("itemsPreview"),
+extraPreview: document.getElementById("extraPreview"),
+itemsBanner: document.getElementById("itemsErrorBanner"),
+extraBanner: document.getElementById("extraErrorBanner"),
+summary: document.getElementById("summaryBody"),
+result: document.getElementById("resultBody"),
+copyBtn: document.getElementById("copyBtn"),
+exportBtn: document.getElementById("exportBtn"),
+stickyCopyBtn: document.getElementById("stickyCopyBtn"),
+stickyAmt: document.getElementById("stickyAmt"),
+stickyLab: document.getElementById("stickyLab"),
+actionNote: document.getElementById("actionNote"),
+loadExampleBtn: document.getElementById("loadExampleBtn"),
+clearBtn: document.getElementById("clearBtn"),
+toast: document.getElementById("toast"),
+toastText: document.getElementById("toastText"),
+undoBtn: document.getElementById("undoBtn")
 };
-const KEY='shipSplitV1',IDS=['data','extra'];
-function save(){try{const o={};IDS.forEach(i=>o[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)IDS.forEach(i=>{if(i in o)$(i).value=o[i]})}catch(e){}
-IDS.forEach(i=>$(i).addEventListener('input',save));
-$('clr').onclick=()=>{$('data').value='';$('extra').value='';save();calc()};
-if(window.XLSX)$('xl').hidden=false;
-$('xl').onclick=async()=>{
-  const L=last;if(!L)return;
-  const ex=L.ex,kg=$('unit').value==='g'?1000:1;
-  const s1=XLSX.utils.aoa_to_sheet([['姓名','重量(kg)','運費','額外費用','應付合計']].concat(
-    L.names.map((k,i)=>[k,+L.m[k].toFixed(3),L.pay[i],ex[k]||0,L.pay[i]+(ex[k]||0)]),
-    [['合計',+L.W.toFixed(3),L.paid,L.extraTotal,L.paid+L.extraTotal]]));
-  s1['!cols']=[{wch:14},{wch:12},{wch:10},{wch:12},{wch:12}];
-  const raw=[['姓名','品項','重量(kg)']];
-  for(const l of $('data').value.split('\n')){
-    const t=l.trim().split(/[\t,，\s]+/).filter(Boolean);
-    const w=parseFloat((t[t.length-1]||'').replace(/kg|g/ig,''));
-    if(t.length<2||!isFinite(w))continue;
-    raw.push([t[0],t.slice(1,-1).join(' '),+(w/kg).toFixed(3)]);
-  }
-  const s2=XLSX.utils.aoa_to_sheet(raw);s2['!cols']=[{wch:14},{wch:20},{wch:12}];
-  const s3=XLSX.utils.aoa_to_sheet([['每公斤運費',L.rate],['額外配送費',L.fee],['實重(kg)',+L.W.toFixed(3)],['計費重(kg)',L.billed],['總運費',L.total],['分攤方式',$('mode').selectedOptions[0].text],['湊整方式',$('round').selectedOptions[0].text]]);
-  s3['!cols']=[{wch:14},{wch:30}];
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,s1,'分攤結果');
-  XLSX.utils.book_append_sheet(wb,s2,'原始資料');
-  XLSX.utils.book_append_sheet(wb,s3,'參數');
-  try{
-    const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download='集運分攤_'+new Date().toLocaleDateString('sv')+'.xlsx';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-    $('msg').textContent='已匯出';
-  }catch(e){$('msg').textContent='匯出失敗，請再試一次'}
+var EXAMPLE_ITEMS = "小明 運動鞋 1.2kg\n小華 外套 800g\n小明 後背包 500g\n阿哲 鍵盤 0.95kg";
+var EXAMPLE_EXTRA = "小華 30";
+var FIXED_SETTINGS = { rate: 51, delivery: 90, threshold: 10};
+var undoSnapshot = null;
+var toastTimer = null;
+var current = null; // last computed result
+
+function esc(s){
+return String(s).replace(/[&<>"']/g, function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+});
+}
+function fmtMoney(n){
+var sign = n < 0? "-": "";
+return sign + "NT$" + Math.abs(Math.round(n)).toLocaleString("en-US");
+}
+function fmtKg(n){
+var r = Math.round(n * 1000) / 1000;
+return String(r);
+}
+function round6(n){ return Math.round(n * 1e6) / 1e6;}
+
+/* ---------- parsing ---------- */
+var WEIGHT_RE = /^(-?\d+(?:\.\d+)?|\.\d+)\s*(kg|公斤|公克|克|g)?$/i;
+var AMOUNT_RE = /^(-?)\s*(?:NT\$|\$)?\s*(\d+(?:\.\d+)?)\s*(元)?$/i;
+
+function splitLine(line){
+if (/[\t,，;；]/.test(line)) {
+return { parts: line.split(/[\t,，;；]+/).map(function(s){return s.trim();}).filter(function(s){return s!=="";}), delimited: true};
+}
+return { parts: line.trim().split(/\s+/), delimited: false};
+}
+
+function parseItems(text){
+var rows = [], errors = 0;
+text.split(/\r?\n/).forEach(function(raw, idx){
+var lineNo = idx + 1;
+if (raw.trim() === "") return;
+var sp = splitLine(raw), parts = sp.parts;
+function err(msg){ rows.push({line:lineNo, ok:false, raw:raw.trim(), msg:msg}); errors++;}
+if (parts.length < 2) { err("缺少重量，請用「姓名 品項 重量」格式，例如：小明 鞋子 1.2kg"); return;}
+var weightToken = parts[parts.length - 1];
+var m = weightToken.match(WEIGHT_RE);
+if (!m) { err("最後一欄「" + weightToken + "」不是重量，請補上重量（可寫 1.2kg 或 500g）"); return;}
+var name = parts[0];
+var item = parts.length >= 3? parts.slice(1, -1).join(" "): "";
+var value = parseFloat(m[1]);
+var unit = (m[2] || "kg").toLowerCase();
+var kg = (unit === "g" || unit === "克" || unit === "公克")? value / 1000: value;
+if (value < 0 || kg < 0) { err("重量不能是負數（" + weightToken + "），這行未計入"); return;}
+if (kg === 0) { err("重量是 0，這行未計入；若品項還沒秤重，請先補上重量"); return;}
+var warnings = [];
+if (!item) warnings.push("未填品項，已照姓名與重量計入");
+if (!sp.delimited && parts.length > 3) warnings.push("品項或姓名含空格：目前以第一個詞為姓名。若姓名本身含空格，請改用逗號或 Tab 分隔");
+if (!m[2] && value >= 30) warnings.push("重量 " + value + " kg 異常大，是否忘了寫單位？若是公克請寫 " + value + "g");
+if (m[2] && (unit === "kg" || unit === "公斤") && value >= 30) warnings.push("單件 " + value + " kg 異常大，請確認單位無誤");
+rows.push({line:lineNo, ok:true, name:name, item:item || "（未填品項）", kg:round6(kg), warnings:warnings});
+});
+return { rows: rows, errors: errors};
+}
+
+function parseExtra(text){
+var rows = [], errors = 0;
+text.split(/\r?\n/).forEach(function(raw, idx){
+var lineNo = idx + 1;
+if (raw.trim() === "") return;
+var sp = splitLine(raw), parts = sp.parts;
+function err(msg){ rows.push({line:lineNo, ok:false, raw:raw.trim(), msg:msg}); errors++;}
+if (parts.length < 2) { err("缺少金額，請用「姓名 金額」格式，例如：小華 30"); return;}
+var amountToken = parts[parts.length - 1];
+var m = amountToken.match(AMOUNT_RE);
+if (!m) { err("最後一欄「" + amountToken + "」不是金額，請補上金額（折扣寫負數）"); return;}
+var name = sp.delimited? parts.slice(0, -1).join(" "): parts[0];
+var warnings = [];
+if (!sp.delimited && parts.length > 2) warnings.push("目前以第一個詞為姓名。若姓名含空格，請改用逗號或 Tab 分隔");
+var amount = parseFloat(m[2]) * (m[1] === "-"? -1: 1);
+if (amount === 0) warnings.push("金額是 0，不影響應付");
+rows.push({line:lineNo, ok:true, name:name, amount:amount, warnings:warnings});
+});
+return { rows: rows, errors: errors};
+}
+
+/* ---------- allocation: largest remainder, sums exactly ---------- */
+function allocate(total, weights){
+var sumW = weights.reduce(function(a,b){return a+b;},0);
+if (total === 0 || sumW <= 0) return weights.map(function(){return 0;});
+var exact = weights.map(function(w){ return total * w / sumW;});
+var floors = exact.map(function(x){ return Math.floor(x);});
+var remain = total - floors.reduce(function(a,b){return a+b;},0);
+var order = exact.map(function(x,i){ return {i:i, frac:x-Math.floor(x), w:weights[i]};})
+.sort(function(a,b){ return (b.frac-a.frac) || (b.w-a.w) || (a.i-b.i);});
+for (var k=0;k<remain;k++) floors[order[k % order.length].i]++;
+return floors;
+}
+
+function soloCost(weight, s){
+var billing = Math.ceil(round6(weight) - 1e-9);
+return billing * s.rate + (billing < s.threshold? s.delivery: 0);
+}
+
+function compute(itemRows, extraRows, s){
+var persons = [], byName = {};
+function person(name){
+if (!byName[name]) { byName[name] = {name:name, weight:0, extra:0, items:0}; persons.push(byName[name]);}
+return byName[name];
+}
+itemRows.forEach(function(r){ if (r.ok){ var p=person(r.name); p.weight=round6(p.weight+r.kg); p.items++;}});
+extraRows.forEach(function(r){ if (r.ok){ person(r.name).extra += r.amount;}});
+
+var actual = round6(persons.reduce(function(a,p){return a+p.weight;},0));
+if (actual <= 0) return { persons: persons, actual: 0, valid:false};
+
+var billing = Math.ceil(actual - 1e-9);
+var freight = Math.round(billing * s.rate);
+var deliveryFee = billing < s.threshold? Math.round(s.delivery): 0;
+var total = freight + deliveryFee;
+
+var weights = persons.map(function(p){return p.weight;});
+var freightShares = allocate(freight, weights);
+// 配送費固定每人平均分：有品項的人一人一份（同人多品項只算一人），
+ // 只有額外費用、沒有品項的人不參與。
+var deliveryWeights = persons.map(function(p){ return p.weight > 0? 1: 0;});
+var deliveryShares = allocate(deliveryFee, deliveryWeights);
+
+persons.forEach(function(p, i){
+p.freightShare = freightShares[i];
+p.deliveryShare = deliveryShares[i];
+p.extraInt = Math.round(p.extra);
+p.shippingShare = p.freightShare + p.deliveryShare;
+p.payable = p.shippingShare + p.extraInt;
+p.solo = p.weight > 0? soloCost(p.weight, s): null;
+p.unfair = p.solo!== null && p.shippingShare > p.solo;
+});
+var extraTotal = persons.reduce(function(a,p){return a+p.extraInt;},0);
+return {
+valid:true, persons:persons, actual:actual, billing:billing,
+freight:freight, deliveryFee:deliveryFee, total:total,
+extraTotal:extraTotal, grandTotal:total+extraTotal,
+avgPerKg: total/actual, settings:s
 };
-calc();
-</script></main></body></html>
+}
+
+function buildTips(r){
+var s = r.settings, tips = [];
+var actual = r.actual, billing = r.billing;
+var frac = round6(actual - Math.floor(actual));
+if (frac > 0.0005) {
+var free = round6(billing - actual);
+tips.push({kind:"good", badge:"免費空間",
+html:"還可再加 <b>" + fmtKg(free) + " kg</b> 不增加運費（實重到 " + fmtKg(billing) + " kg 前，計費重維持 " + billing + " kg）。"});
+}
+if (billing < s.threshold) {
+var needExceed = round6((s.threshold - 1) - actual);
+var newTotal = Math.round(s.threshold * s.rate);
+var diff = newTotal - r.total;
+var diffHtml = diff < 0
+? "總額變 <b>" + fmtMoney(newTotal) + "</b>，比現在<b>省 " + fmtMoney(-diff) + "</b>——多寄一點反而更便宜。"
+: "總額變 <b>" + fmtMoney(newTotal) + "</b>（比現在多 " + fmtMoney(diff) + "，但多出約 " + fmtKg(round6(s.threshold-actual)) + " kg 的額度）。";
+tips.push({kind: diff < 0? "good": "info", badge: diff < 0? "湊單省錢": "湊單參考",
+html:(needExceed > 0 ? "再加<b>超過 " + fmtKg(needExceed) + " kg</b>" : "再加<b>一點點</b>（實重超過 " + fmtKg(s.threshold - 1) + " kg）") + "，計費重達 " + s.threshold + " kg 免配送費，" + diffHtml});
+} else {
+tips.push({kind:"good", badge:"已免配送",
+html:"計費重 " + billing + " kg 已達 " + s.threshold + " kg 門檻，配送費 <b>" + fmtMoney(0) + "</b>。"});
+}
+if (frac > 0.0005 && frac <= 0.35 && billing > 1) {
+var newBilling = billing - 1;
+var newTotal2 = Math.round(newBilling * s.rate) + (newBilling < s.threshold? Math.round(s.delivery): 0);
+var saving = r.total - newTotal2;
+if (saving > 0) {
+tips.push({kind:"warn", badge:"只差一點",
+html:"實重只超過整數 <b>" + fmtKg(frac) + " kg</b>，拿掉或延後這 " + fmtKg(frac) + " kg 可少算 1 kg，省 <b>" + fmtMoney(saving) + "</b>。"});
+} else if (saving < 0) {
+tips.push({kind:"warn", badge:"注意",
+html:"實重只超過整數 " + fmtKg(frac) + " kg，但拿掉它計費重會降到 " + newBilling + " kg、未滿門檻要加配送費，總額反而多 <b>" + fmtMoney(-saving) + "</b>，不要為了湊整數拿掉。"});
+}
+}
+if (frac <= 0.0005 && billing < s.threshold - 0) {
+// exact integer below/at threshold handled by 湊單 tip; add caution only when not the saving case
+var savingCase = billing === s.threshold - 1;
+if (!savingCase && billing < s.threshold) {
+tips.push({kind:"info", badge:"剛好整數",
+html:"實重剛好 " + fmtKg(actual) + " kg，再加任何重量計費重就會多 1 kg（+" + fmtMoney(s.rate) + "）。"});
+}
+}
+return tips;
+}
+
+/* ---------- rendering ---------- */
+function renderRuleStrip(s){
+els.ruleStrip.innerHTML =
+"<span>每公斤 <b>" + fmtMoney(s.rate) + "</b></span><span class='sep'>|</span>" +
+"<span>實重進位為計費重（1.05 kg → 2 kg）</span><span class='sep'>|</span>" +
+"<span>計費重未滿 <b>" + s.threshold + " kg</b> 加配送費 <b>" + fmtMoney(s.delivery) + "</b></span><span class='sep'>|</span>" +
+"<span><b>計費重滿 " + s.threshold + " kg 免配送費</b></span><span class='sep'>|</span>" +
+"<span>運費依重量分攤、<b>配送費每人平均分</b></span>";
+}
+
+function renderPreview(container, parsed, kind){
+if (parsed.rows.length === 0) {
+container.innerHTML = "<p class='pv-empty'>尚未輸入，貼上資料後這裡會逐行顯示解析結果。</p>";
+return;
+}
+container.innerHTML = parsed.rows.map(function(r){
+if (!r.ok) {
+return "<div class='pv-row err'><span class='ln mono'>第" + r.line + "行</span><span>" + esc(r.raw) + "</span>" +
+"<span class='pv-msg'>" + esc(r.msg) + "</span></div>";
+}
+var warnCls = r.warnings.length? " warn": "";
+var warnHtml = r.warnings.map(function(w){ return "<span class='pv-msg'>" + esc(w) + "</span>";}).join("");
+if (kind === "items") {
+return "<div class='pv-row" + warnCls + "'><span class='ln mono'>第" + r.line + "行</span>" +
+"<span class='nm'>" + esc(r.name) + "</span><span class='it'>" + esc(r.item) + "</span>" +
+"<span class='wt mono'>" + fmtKg(r.kg) + " kg</span>" + warnHtml + "</div>";
+}
+var label = r.amount < 0? "折扣": "額外費用";
+return "<div class='pv-row" + warnCls + "'><span class='ln mono'>第" + r.line + "行</span>" +
+"<span class='nm'>" + esc(r.name) + "</span><span class='it'>" + label + "</span>" +
+"<span class='wt mono'>" + fmtMoney(r.amount) + "</span>" + warnHtml + "</div>";
+}).join("");
+}
+
+function renderSummary(r){
+if (!r ||!r.valid) {
+els.summary.innerHTML = "<p class='empty-state'>貼上品項後，這裡會顯示實重、計費重、總運費與湊單提示。</p>";
+els.stickyAmt.textContent = "NT$0";
+els.stickyLab.textContent = "總運費";
+return;
+}
+var s = r.settings;
+var tips = buildTips(r).map(function(t){
+return "<div class='tip " + t.kind + "'><span class='badge'>" + t.badge + "</span><span>" + t.html + "</span></div>";
+}).join("");
+els.summary.innerHTML =
+"<div class='total-hero'><div><div class='lab'>總運費（運費＋配送費）</div>" +
+"<div class='amt mono'>" + fmtMoney(r.total) + "</div></div>" +
+(r.deliveryFee === 0? "<span class='free-badge'>計費重滿 " + s.threshold + " kg，已免配送費</span>": "") +
+"</div>" +
+"<div class='metrics'>" +
+"<div class='metric'><div class='k'>實重</div><div class='v mono'>" + fmtKg(r.actual) + " <small>kg</small></div></div>" +
+"<div class='metric'><div class='k'>計費重（進位）</div><div class='v mono'>" + r.billing + " <small>kg</small></div></div>" +
+"<div class='metric'><div class='k'>平均每實重公斤</div><div class='v mono'>" + fmtMoney(r.avgPerKg) + "</div></div>" +
+"<div class='metric'><div class='k'>運費 " + r.billing + " kg × " + fmtMoney(s.rate) + "</div><div class='v mono'>" + fmtMoney(r.freight) + "</div></div>" +
+"<div class='metric'><div class='k'>配送費" + (r.billing < s.threshold? "（計費重未滿 " + s.threshold + " kg）": "（已達門檻）") + "</div><div class='v mono'>" + fmtMoney(r.deliveryFee) + "</div></div>" +
+"<div class='metric'><div class='k'>額外費用合計</div><div class='v mono'>" + fmtMoney(r.extraTotal) + "</div></div>" +
+"</div>" +
+"<div class='tips'>" + tips + "</div>";
+els.stickyAmt.textContent = fmtMoney(r.total);
+els.stickyLab.textContent = "總運費・計費重 " + r.billing + " kg" + (r.deliveryFee === 0? "・免配送": "");
+}
+
+function renderResult(r){
+if (!r ||!r.valid) {
+els.result.innerHTML = "<p class='empty-state'>尚無有效資料。輸入品項後，每人的運費份額、配送費份額與應付會列在這裡。</p>";
+return;
+}
+var html = r.persons.map(function(p){
+var warn = p.unfair
+? "<div class='fair-warn'>公平性提醒：" + esc(p.name) + " 的運費分攤 " + fmtMoney(p.shippingShare) +
+" 高於自己單獨寄的 " + fmtMoney(p.solo) + "（多 " + fmtMoney(p.shippingShare - p.solo) +
+"），收錢前建議先溝通。</div>"
+: "";
+var soloNote = p.solo!== null? "・單獨寄 " + fmtMoney(p.solo): "";
+return "<div class='person'>" +
+"<div class='person-top'><span class='name'>" + esc(p.name) + "</span>" +
+"<span class='weight mono'>" + fmtKg(p.weight) + " kg" + (p.items > 1? "（" + p.items + " 件）": "") + soloNote + "</span>" +
+"<span class='pay mono'><small>應付 </small>" + fmtMoney(p.payable) + "</span></div>" +
+"<div class='breakdown'>運費份額 <b class='mono'>" + fmtMoney(p.freightShare) + "</b> ＋ 配送費份額 <b class='mono'>" + fmtMoney(p.deliveryShare) + "</b>" +
+(p.extraInt!== 0? " ＋ 額外費用 <b class='mono'>" + fmtMoney(p.extraInt) + "</b>": "") + "</div>" +
+warn + "</div>";
+}).join("");
+var sumPayable = r.persons.reduce(function(a,p){return a+p.payable;},0);
+html += "<div class='sum-row'><span>應付總計</span><span class='mono'>" + fmtMoney(sumPayable) + "</span></div>";
+html += "<div class='check-note'>✓ 與總額 " + fmtMoney(r.grandTotal) + " 精確相符（整數分攤）</div>";
+els.result.innerHTML = html;
+}
+
+/* ---------- persistence ---------- */
+function save(){
+try {
+localStorage.setItem(STORAGE_KEY, JSON.stringify({
+items: els.items.value, extra: els.extra.value
+}));
+} catch (e) { /* storage unavailable: keep working in-memory */}
+}
+function restore(){
+try {
+var raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) return;
+var d = JSON.parse(raw);
+if (typeof d.items === "string") els.items.value = d.items;
+if (typeof d.extra === "string") els.extra.value = d.extra;
+// 舊版保存的費率設定（rate/delivery/threshold）直接忽略，
+// 費率固定為 FIXED_SETTINGS；下次 save() 會把舊值一併清除。
+} catch (e) { /* ignore */}
+}
+
+/* ---------- main update ---------- */
+function update(){
+var s = FIXED_SETTINGS;
+renderRuleStrip(s);
+var itemParsed = parseItems(els.items.value);
+var extraParsed = parseExtra(els.extra.value);
+renderPreview(els.itemsPreview, itemParsed, "items");
+renderPreview(els.extraPreview, extraParsed, "extra");
+
+els.itemsBanner.textContent = itemParsed.errors
+? "有 " + itemParsed.errors + " 行無法解析、未計入計算（見下方標示）。修正後才能複製／匯出，避免收錯錢。": "";
+els.itemsBanner.classList.toggle("show", itemParsed.errors > 0);
+els.extraBanner.textContent = extraParsed.errors
+? "有 " + extraParsed.errors + " 行額外費用無法解析、未計入。修正後才能複製／匯出。": "";
+els.extraBanner.classList.toggle("show", extraParsed.errors > 0);
+
+current = compute(itemParsed.rows, extraParsed.rows, s);
+renderSummary(current);
+renderResult(current);
+
+var hasErrors = itemParsed.errors + extraParsed.errors > 0;
+var canExport = current.valid &&!hasErrors;
+els.copyBtn.disabled =!canExport;
+els.exportBtn.disabled =!canExport;
+els.stickyCopyBtn.disabled =!canExport;
+els.clearBtn.disabled = els.items.value.trim() === "" && els.extra.value.trim() === "";
+els.actionNote.textContent =!current.valid
+? "輸入有效品項後即可複製或匯出。"
+: hasErrors? "有未解析的行，修正後即可複製或匯出。": "";
+save();
+}
+
+/* ---------- copy & export ---------- */
+function buildCopyText(r){
+var s = r.settings;
+var modeText = "運費依重量分攤、配送費每人平均分";
+var lines = [];
+lines.push("");
+lines.push("規則：每公斤 " + fmtMoney(s.rate) + "，實重進位為計費重；計費重未滿 " + s.threshold + " kg 加配送費 " + fmtMoney(s.delivery) + "，計費重滿 " + s.threshold + " kg 免配送費。");
+lines.push("分攤方式：" + modeText);
+lines.push("實重 " + fmtKg(r.actual) + " kg → 計費重 " + r.billing + " kg");
+lines.push("運費 " + fmtMoney(r.freight) + " ＋ 配送費 " + fmtMoney(r.deliveryFee) + " ＝ 總運費 " + fmtMoney(r.total));
+if (r.extraTotal!== 0) lines.push("額外費用合計 " + fmtMoney(r.extraTotal));
+lines.push("————————");
+r.persons.forEach(function(p){
+var line = p.name + "（" + fmtKg(p.weight) + " kg）：運費 " + fmtMoney(p.freightShare) +
+" ＋ 配送 " + fmtMoney(p.deliveryShare);
+if (p.extraInt!== 0) line += " ＋ 額外 " + fmtMoney(p.extraInt);
+line += " ＝ 應付 " + fmtMoney(p.payable);
+lines.push(line);
+});
+lines.push("————————");
+lines.push("應付總計 " + fmtMoney(r.grandTotal));
+return lines.join("\n");
+}
+
+function copyText(text, btn){
+function done(){
+var old = btn.textContent;
+btn.textContent = "已複製 ✓";
+setTimeout(function(){ btn.textContent = old;}, 1800);
+}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(done, function(){ fallback();});
+} else { fallback();}
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); done();} catch (e) {}
+document.body.removeChild(ta);
+}
+}
+
+function exportCsv(r){
+function cell(v){
+var s = String(v);
+return /[",\n]/.test(s)? '"' + s.replace(/"/g, '""') + '"': s;
+}
+var rows = [["姓名","重量kg","運費份額","配送費份額","額外費用","應付","單獨寄送成本","備註"]];
+r.persons.forEach(function(p){
+rows.push([p.name, fmtKg(p.weight), p.freightShare, p.deliveryShare, p.extraInt, p.payable,
+p.solo === null? "": p.solo,
+p.unfair? "運費分攤高於單獨寄送": ""]);
+});
+rows.push([]);
+rows.push(["實重kg", fmtKg(r.actual), "計費重kg", r.billing]);
+rows.push(["運費", r.freight, "配送費", r.deliveryFee, "總運費", r.total]);
+rows.push(["額外費用合計", r.extraTotal, "應付總計", r.grandTotal]);
+rows.push(["規則", "每公斤 " + r.settings.rate + " 元，實重進位為計費重；計費重未滿 " + r.settings.threshold +
+" kg 加配送費 " + r.settings.delivery + " 元，計費重滿 " + r.settings.threshold + " kg 免配送費"]);
+rows.push(["分攤方式", "運費依重量分攤、配送費每人平均分"]);
+var csv = "﻿" + rows.map(function(row){ return row.map(cell).join(",");}).join("\r\n");
+var blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+var url = URL.createObjectURL(blob);
+var a = document.createElement("a");
+a.href = url; a.download = "集運運費分攤.csv";
+document.body.appendChild(a); a.click(); document.body.removeChild(a);
+setTimeout(function(){ URL.revokeObjectURL(url);}, 2000);
+}
+
+/* ---------- toast / undo ---------- */
+function showToast(msg, snapshot){
+els.toastText.textContent = msg;
+undoSnapshot = snapshot;
+els.toast.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); undoSnapshot = null;}, 9000);
+}
+els.undoBtn.addEventListener("click", function(){
+if (!undoSnapshot) return;
+els.items.value = undoSnapshot.items;
+els.extra.value = undoSnapshot.extra;
+undoSnapshot = null;
+els.toast.classList.remove("show");
+update();
+});
+
+els.loadExampleBtn.addEventListener("click", function(){
+var snapshot = { items: els.items.value, extra: els.extra.value};
+els.items.value = EXAMPLE_ITEMS;
+els.extra.value = EXAMPLE_EXTRA;
+update();
+showToast("已載入範例資料", snapshot);
+});
+els.clearBtn.addEventListener("click", function(){
+var snapshot = { items: els.items.value, extra: els.extra.value};
+els.items.value = "";
+els.extra.value = "";
+update();
+showToast("已清空資料", snapshot);
+});
+els.copyBtn.addEventListener("click", function(){ if (current && current.valid) copyText(buildCopyText(current), els.copyBtn);});
+els.stickyCopyBtn.addEventListener("click", function(){ if (current && current.valid) copyText(buildCopyText(current), els.stickyCopyBtn);});
+els.exportBtn.addEventListener("click", function(){ if (current && current.valid) exportCsv(current);});
+
+["input","change"].forEach(function(ev){
+els.items.addEventListener(ev, update);
+els.extra.addEventListener(ev, update);
+});
+
+restore();
+update();
+})();
+</script>
+</body>
+</html>
