@@ -47,7 +47,8 @@ background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;font-size:
 .rule-strip b{color:#ffb38a}
 @media (prefers-color-scheme: dark){.rule-strip b{color:var(--accent)}}
 .rule-strip>.sep{opacity:.35}
-/* 左右兩欄：左輸入、右結果。標題與規則說明在 .layout 之外，橫跨兩欄上方。 */
+/* 左右兩欄：左欄品項輸入與解析預覽；右欄依序額外費用、總運費、每人應付。
+   手機單欄依 DOM 順序：品項→額外費用→總運費→每人應付。標題與規則說明在 .layout 之外。 */
 .layout{display:grid;gap:16px;margin-top:16px}
 @media (min-width:860px){
 .layout{grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);align-items:start}
@@ -192,6 +193,9 @@ footer{color:var(--muted);font-size:12.5px;margin-top:22px;text-align:center}
 </div>
 </section>
 
+</div>
+
+<div class="col side">
 <section class="card" aria-labelledby="extraTitle">
 <h2 id="extraTitle">額外費用（選填）</h2>
 <p class="hint">每行一筆：<code>姓名 金額</code>，同一人多筆自動加總，不參與運費分攤；折扣寫負數，例如 <code>小明 -20</code>。</p>
@@ -204,9 +208,6 @@ footer{color:var(--muted);font-size:12.5px;margin-top:22px;text-align:center}
 </div>
 </section>
 
-</div>
-
-<div class="col side">
 <section class="card" aria-labelledby="summaryTitle">
 <h2 id="summaryTitle">總運費</h2>
 <div id="summaryBody" aria-live="polite"></div>
